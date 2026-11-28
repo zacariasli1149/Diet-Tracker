@@ -1,8 +1,6 @@
-// Cloudflare Worker：提供靜態網頁 + /api（同步、備份、照片分析）
+// Cloudflare Worker：提供靜態網頁 + /api（同步、備份）
 // 資料存在 Durable Object 內建的 SQLite，不需要另外建立資料庫。
 import { DurableObject } from 'cloudflare:workers';
-import Anthropic from '@anthropic-ai/sdk';
-import { FOOD_SCHEMA, FOOD_SYSTEM, userText } from '../src/shared/foodPrompt.js';
 
 const SYNC_COLLS = ['foods', 'logs', 'meta'];
 const PAGE = 500;
@@ -169,47 +167,6 @@ async function tokenOk(request, env) {
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
-async function analyze(env, body) {
-  if (!env.ANTHROPIC_API_KEY) return json({ error: '伺服器尚未設定 ANTHROPIC_API_KEY', code: 'no_key' }, 501);
-  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
-  let res;
-  try {
-    res = await client.beta.messages.create({
-      model: 'claude-opus-5-5',
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
-      system: FOOD_SYSTEM,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: body.mediaType, data: body.base64 } },
-            { type: 'text', text: userText(body.hint) },
-          ],
-        },
-      ],
-    });
-  } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) return json({ error: '伺服器上的 API Key 無效' }, 502);
-    if (e instanceof Anthropic.RateLimitError) return json({ error: '請求太頻繁或額度不足，稍後再試' }, 429);
-    if (e instanceof Anthropic.APIError) return json({ error: `AI 服務錯誤（${e.status}）` }, 502);
-    throw e;
-  }
-  if (res.stop_reason === 'refusal') return json({ error: 'AI 無法分析這張照片，請換一張或手動輸入' }, 422);
-  if (res.stop_reason === 'max_tokens') return json({ error: '回應被截斷，請再試一次' }, 502);
-  const text = res.content
-    .filter((b) => b.type === 'text')
-    .map((b) => b.text)
-    .join('');
-  try {
-    return json({ result: JSON.parse(text) });
-  } catch {
-    return json({ error: 'AI 回傳格式錯誤，請再試一次' }, 502);
-  }
-}
-
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -223,14 +180,13 @@ export default {
     const path = url.pathname.slice(4);
 
     try {
-      if (path === '/ping') return json({ ok: true, ai: !!env.ANTHROPIC_API_KEY });
+      if (path === '/ping') return json({ ok: true });
       if (path === '/sync' && request.method === 'POST')
         return json(await store.sync(Number(body.since) || 0, Array.isArray(body.changes) ? body.changes : []));
       if (path === '/backups' && request.method === 'GET') return json({ backups: await store.listSnapshots() });
       if (path === '/backups' && request.method === 'POST')
         return json({ ok: !!(await store.createSnapshot(String(body.reason || '手動備份').slice(0, 40))) });
       if (path === '/restore' && request.method === 'POST') return json({ changed: await store.restoreSnapshot(Number(body.id)) });
-      if (path === '/analyze' && request.method === 'POST') return analyze(env, body);
       return json({ error: 'not found' }, 404);
     } catch (e) {
       return json({ error: e.message || String(e) }, 500);

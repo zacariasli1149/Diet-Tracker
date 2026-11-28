@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { put, useMeta, useDocs, useStoreState, restoreDoc, hardDelete, enableSync, disableSync, syncNow } from '../lib/store';
 import { createBackup, restoreBackup, exportJSON, importJSONFile, listServerBackups, createServerBackup, restoreServerBackup } from '../lib/backup';
-import { getApiKey, setApiKey } from '../lib/ai';
 import { kcalOf, num, r0, fmtTime, prettyDate, DEFAULT_TARGETS } from '../lib/util';
 import { NumField, useToast } from '../components/ui';
 
@@ -106,34 +105,6 @@ function Sync() {
           </div>
         </>
       )}
-    </section>
-  );
-}
-
-function ApiKey() {
-  const toast = useToast();
-  const [k, setK] = useState(getApiKey());
-  return (
-    <section className="card">
-      <h3>📷 AI 照片辨識</h3>
-      <p className="hint">
-        建議做法：在 Cloudflare 設定密鑰 ANTHROPIC_API_KEY，開啟雲端同步的裝置都能直接用，金鑰也不會留在手機上。
-      </p>
-      <p className="hint">
-        沒開同步時，也可以在這裡填入只存在這台裝置的金鑰（到 platform.claude.com 申請，按用量計費，一張照片大約幾美分）。
-      </p>
-      <input type="password" value={k} onChange={(e) => setK(e.target.value)} placeholder="sk-ant-..." autoComplete="off" />
-      <div className="row-end">
-        <button
-          className="btn primary"
-          onClick={() => {
-            setApiKey(k);
-            toast(k ? 'API Key 已儲存' : 'API Key 已移除');
-          }}
-        >
-          儲存
-        </button>
-      </div>
     </section>
   );
 }
@@ -294,7 +265,6 @@ export default function Settings() {
     <div className="page">
       <Targets key={s.updatedAt || 0} s={s} />
       <Sync />
-      <ApiKey />
       <Trash />
       <Backups />
       <p className="hint center">減脂日記 v{__APP_VERSION__}</p>

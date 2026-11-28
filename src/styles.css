@@ -205,19 +205,7 @@ main { max-width: 640px; margin: 0 auto; padding: 0 16px calc(env(safe-area-inse
 .picked { display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--bg); border-radius: 10px; margin-bottom: 6px; }
 .picked b { font-size: 16px; }
 
-.photo { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: var(--bg); cursor: pointer; }
-.photo-drop {
-  width: 100%; height: 180px; border: 2px dashed var(--line); border-radius: 12px; background: var(--bg);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 40px; cursor: pointer;
-}
-.photo-drop span { font-size: 14px; color: var(--muted); }
-.ai-item { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin: 8px 0; }
-.ai-item.off { opacity: 0.5; }
-.ai-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.ai-head .check { flex: 1; margin: 0; }
 .inline-name { padding: 6px 8px; font-weight: 600; }
-.conf { font-size: 11.5px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; background: var(--bg); }
-.conf.high { color: #15803d; } .conf.medium { color: #b45309; } .conf.low { color: var(--danger); }
 
 .toast {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 78px); z-index: 30;

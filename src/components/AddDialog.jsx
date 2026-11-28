@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import { Modal } from './ui';
 import { PickFoodDialog, ManualDialog } from './LogDialogs';
-import PhotoDialog from './PhotoDialog';
 
 const TABS = [
   { id: 'pick', label: '📋 食物清單' },
   { id: 'manual', label: '✏️ 手動輸入' },
-  { id: 'photo', label: '📷 拍照分析' },
 ];
 const KEY = 'dt:addTab';
 
-// 「新增食物」：一個視窗，三種方式切換
+// 「新增食物」：一個視窗，兩種方式切換
 export default function AddDialog({ date, meal, onClose }) {
   const [tab, setTab] = useState(() => {
     try {
-      return localStorage.getItem(KEY) || 'pick';
+      const t = localStorage.getItem(KEY);
+      return TABS.some((x) => x.id === t) ? t : 'pick';
     } catch {
       return 'pick';
     }
@@ -39,7 +38,6 @@ export default function AddDialog({ date, meal, onClose }) {
       </div>
       {tab === 'pick' && <PickFoodDialog key="pick" {...props} />}
       {tab === 'manual' && <ManualDialog key="manual" {...props} />}
-      {tab === 'photo' && <PhotoDialog key="photo" {...props} />}
     </Modal>
   );
 }
