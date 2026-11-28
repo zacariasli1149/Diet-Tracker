@@ -57,3 +57,54 @@ export function exSummary(e) {
   if (note) parts.push(note);
   return parts.join(' · ');
 }
+
+// ---------- 從文字判斷部位 ----------
+// 先比對「特定詞」（避免例如「反向飛鳥」被當成胸、「羅馬尼亞硬舉」被當成背）
+const PART_RULES = [
+  ['shoulder', ['反向飛鳥', '反飛鳥', '後三角', '後束', '面拉', 'face pull', 'rear delt', 'reverse fly']],
+  ['leg', ['羅馬尼亞', '直腿硬舉', 'rdl', '腿彎舉', '腿屈伸', '腿伸展', 'leg curl', 'leg extension', 'leg press']],
+  ['arm', ['二頭', '三頭', '彎舉', '錘式', '下壓', '法式', '窄握', '手臂', 'curl', 'tricep', 'bicep', 'hammer', 'pushdown', 'skull']],
+  ['chest', ['胸', '臥推', '卧推', '飛鳥', '夾胸', '蝴蝶機', '伏地挺身', '雙槓', 'bench', 'chest', 'pec', 'fly', 'dip', 'push up', 'push-up']],
+  ['back', ['背', '划船', '下拉', '引體', '硬舉', '聳肩', '拉背', 'row', 'pulldown', 'pull down', 'pull-up', 'pull up', 'chin', 'deadlift', 'lat ', 'shrug']],
+  ['shoulder', ['肩', '推舉', '側平舉', '前平舉', '阿諾', 'shoulder', 'lateral', 'ohp', 'overhead', 'military', 'arnold', 'raise']],
+  ['leg', ['腿', '蹲', '弓箭步', '臀', '小腿', '提踵', '保加利亞', 'squat', 'lunge', 'leg', 'calf', 'glute', 'hip thrust']],
+  ['arm', ['臂', '手']],
+];
+
+export function guessPart(...texts) {
+  for (const raw of texts) {
+    const t = ` ${String(raw || '').toLowerCase()} `;
+    for (const [part, words] of PART_RULES) if (words.some((w) => t.includes(w))) return part;
+  }
+  return null;
+}
+
+// 從舊版的文字欄位拆出「重量 / 組數 / 次數」，例如「4組 × 8下 @60kg」「4x8 60kg」
+export function parseDetail(text) {
+  let rest = String(text || '');
+  const out = {};
+  const wm = rest.match(/@?\s*(\d+(?:\.\d+)?)\s*(kg|公斤|ｋｇ)/i);
+  if (wm) {
+    out.weight = parseFloat(wm[1]);
+    rest = rest.replace(wm[0], ' ');
+  }
+  const sr = rest.match(/(\d+)\s*組?\s*[x×xX*]\s*(\d+)\s*下?/);
+  if (sr) {
+    out.sets = parseInt(sr[1], 10);
+    out.reps = parseInt(sr[2], 10);
+    rest = rest.replace(sr[0], ' ');
+  } else {
+    const s = rest.match(/(\d+)\s*組/);
+    if (s) {
+      out.sets = parseInt(s[1], 10);
+      rest = rest.replace(s[0], ' ');
+    }
+    const r = rest.match(/(\d+)\s*(下|次|reps?)/i);
+    if (r) {
+      out.reps = parseInt(r[1], 10);
+      rest = rest.replace(r[0], ' ');
+    }
+  }
+  out.note = rest.replace(/[\s,，、·@/]+/g, ' ').trim();
+  return out;
+}

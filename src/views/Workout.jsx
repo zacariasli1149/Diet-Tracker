@@ -4,6 +4,7 @@ import { newId, fmtTime } from '../lib/util';
 import { Modal, NumField, TextField, useToast } from '../components/ui';
 import { exSummary, partLabel, resolveEx, useLocations, weightAt } from '../lib/workout';
 import Exercises, { ExerciseBrowser, ExerciseLibEditor, LocationBar } from './Exercises';
+import ImportLegacy, { legacyItems } from './ImportLegacy';
 
 const emptyPlan = () => ({
   cycle: 1,
@@ -133,6 +134,7 @@ export default function Workout() {
   const [open, setOpen] = useState(null);
   const [edit, setEdit] = useState(null); // {day, ex}
   const [editMode, setEditMode] = useState(false);
+  const [importing, setImporting] = useState(false);
   const { current } = useLocations();
   useStoreVersion();
   const [view, setView] = useState(() => {
@@ -232,6 +234,15 @@ export default function Workout() {
         </div>
       </section>
 
+      {legacyItems(plan).length > 0 && (
+        <div className="warn import-banner">
+          <span>菜單裡有 {legacyItems(plan).length} 個動作還沒放進「動作重量」清單</span>
+          <button className="btn small primary" onClick={() => setImporting(true)}>
+            一鍵匯入
+          </button>
+        </div>
+      )}
+
       <div className="row-end">
         <button className={'btn' + (editMode ? ' primary' : '')} onClick={() => setEditMode(!editMode)}>
           {editMode ? '完成編輯' : '✏️ 編輯菜單'}
@@ -319,6 +330,8 @@ export default function Workout() {
           </ul>
         </section>
       )}
+
+      {importing && <ImportLegacy plan={plan} onClose={() => setImporting(false)} />}
 
       {edit && (
         <PlanExerciseEditor
