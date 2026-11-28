@@ -297,7 +297,7 @@ export default function Settings() {
       <ApiKey />
       <Trash />
       <Backups />
-      <p className="hint center">減脂日記 v0.2.0</p>
+      <p className="hint center">減脂日記 v{__APP_VERSION__}</p>
     </div>
   );
 }
