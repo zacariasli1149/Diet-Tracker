@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { put, useMeta, getDoc } from '../lib/store';
 import { newId, fmtTime } from '../lib/util';
-import { Modal, TextField, useToast } from '../components/ui';
+import { Modal, NumField, TextField, useToast } from '../components/ui';
 
 const emptyPlan = () => ({
   cycle: 1,
@@ -14,9 +14,34 @@ function TitleInput({ value, onSave }) {
   return <input className="inline-name" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />;
 }
 
+// 顯示用：「4 組 × 8 下 · 60 kg」，再接備註
+export function exSummary(e) {
+  const parts = [];
+  if (e.sets && e.reps) parts.push(`${e.sets} 組 × ${e.reps} 下`);
+  else if (e.sets) parts.push(`${e.sets} 組`);
+  else if (e.reps) parts.push(`${e.reps} 下`);
+  if (e.weight) parts.push(`${e.weight} kg`);
+  const note = e.note ?? e.detail; // 舊版只有 detail 一個欄位
+  if (note) parts.push(note);
+  return parts.join(' · ');
+}
+
+const toNum = (v) => {
+  const n = parseFloat(String(v).replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+
 function ExerciseEditor({ ex, onSave, onDelete, onClose }) {
   const [name, setName] = useState(ex?.name || '');
-  const [detail, setDetail] = useState(ex?.detail || '');
+  const [weight, setWeight] = useState(ex?.weight ?? '');
+  const [sets, setSets] = useState(ex?.sets ?? '');
+  const [reps, setReps] = useState(ex?.reps ?? '');
+  const [note, setNote] = useState(ex?.note ?? ex?.detail ?? '');
+  const save = () => {
+    if (!name.trim()) return alert('請輸入動作名稱');
+    const { detail, ...rest } = ex || {};
+    onSave({ ...rest, id: ex?.id || newId(), name: name.trim(), weight: toNum(weight), sets: toNum(sets), reps: toNum(reps), note: note.trim() });
+  };
   return (
     <Modal
       title={ex ? '編輯動作' : '新增動作'}
@@ -28,14 +53,19 @@ function ExerciseEditor({ ex, onSave, onDelete, onClose }) {
               刪除
             </button>
           )}
-          <button className="btn primary" onClick={() => name.trim() && onSave({ ...ex, id: ex?.id || newId(), name: name.trim(), detail })}>
+          <button className="btn primary" onClick={save}>
             儲存
           </button>
         </>
       }
     >
       <TextField label="動作名稱" value={name} onChange={setName} placeholder="例如：槓鈴臥推" autoFocus />
-      <TextField label="組數 / 次數 / 重量 / 備註" value={detail} onChange={setDetail} placeholder="例如：4組 × 8下 @60kg" />
+      <div className="grid3">
+        <NumField label="重量" value={weight} onChange={setWeight} suffix="kg" />
+        <NumField label="組數" value={sets} onChange={setSets} suffix="組" step="1" />
+        <NumField label="次數" value={reps} onChange={setReps} suffix="下" step="1" />
+      </div>
+      <TextField label="備註（選填）" value={note} onChange={setNote} placeholder="例如：最後一組力竭、休息 90 秒" />
     </Modal>
   );
 }
@@ -141,7 +171,7 @@ export default function Workout() {
                         </div>
                         <button className="ex-body" onClick={() => setEdit({ day: i, ex: e })}>
                           <b>{e.name}</b>
-                          <small>{e.detail}</small>
+                          <small>{exSummary(e)}</small>
                         </button>
                       </>
                     ) : (
@@ -149,7 +179,7 @@ export default function Workout() {
                         <input type="checkbox" checked={!!e.done} onChange={() => toggleEx(i, e.id)} />
                         <span>
                           <b>{e.name}</b>
-                          <small>{e.detail}</small>
+                          <small>{exSummary(e)}</small>
                         </span>
                       </label>
                     )}
