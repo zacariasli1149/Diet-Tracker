@@ -3,11 +3,11 @@ import { analyzeFoodPhoto, resizeImage, getApiKey } from '../lib/ai';
 import { syncEnabled } from '../lib/store';
 import { put, softDelete } from '../lib/store';
 import { MEALS, num, r1 } from '../lib/util';
-import { Modal, MacroChips, useToast } from './ui';
+import { Shell, MacroChips, useToast } from './ui';
 
 const CONF = { high: '高', medium: '中', low: '低' };
 
-export default function PhotoDialog({ date, meal: meal0, onClose }) {
+export default function PhotoDialog({ date, meal: meal0, onClose, embedded }) {
   const toast = useToast();
   const fileRef = useRef();
   const [img, setImg] = useState(null);
@@ -104,7 +104,8 @@ export default function PhotoDialog({ date, meal: meal0, onClose }) {
   };
 
   return (
-    <Modal
+    <Shell
+      embedded={embedded}
       title="拍照分析"
       onClose={onClose}
       footer={
@@ -192,6 +193,6 @@ export default function PhotoDialog({ date, meal: meal0, onClose }) {
           </div>
         </>
       )}
-    </Modal>
+    </Shell>
   );
 }

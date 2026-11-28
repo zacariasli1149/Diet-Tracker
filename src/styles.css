@@ -265,3 +265,13 @@ button.badge { cursor: pointer; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .muted-tag { font-weight: 400; margin-left: 6px; }
 .sync-line { margin: 4px 0 10px; }
+
+/* 新增食物 */
+.add-main { width: 100%; padding: 15px; font-size: 16px; font-weight: 600; border-radius: var(--radius); }
+.tabs-sticky { position: sticky; top: -4px; z-index: 2; margin-top: 0; box-shadow: 0 6px 8px -6px rgba(0, 0, 0, 0.15); }
+.tabs-sticky button { font-size: 13.5px; padding: 9px 2px; }
+.panel-foot {
+  position: sticky; bottom: -12px; z-index: 2; background: var(--card);
+  display: flex; gap: 8px; justify-content: flex-end; padding: 10px 0 12px; margin-top: 8px; border-top: 1px solid var(--line);
+}
+.panel-foot .btn.primary { flex: 1; padding: 12px; }

@@ -57,6 +57,22 @@ export function Modal({ title, onClose, children, footer }) {
   );
 }
 
+// 可獨立成視窗，也可嵌在「新增食物」視窗的分頁裡
+export function Shell({ embedded, title, onClose, footer, children }) {
+  if (!embedded)
+    return (
+      <Modal title={title} onClose={onClose} footer={footer}>
+        {children}
+      </Modal>
+    );
+  return (
+    <>
+      {children}
+      {footer && <div className="panel-foot">{footer}</div>}
+    </>
+  );
+}
+
 const ToastCtx = createContext(() => {});
 export const useToast = () => useContext(ToastCtx);
 

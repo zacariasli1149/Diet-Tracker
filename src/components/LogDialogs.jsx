@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { put, useDocs, softDelete, restoreDoc, getDoc } from '../lib/store';
 import { MEALS, macrosForFood, num, unitLabel, basisLabel, kcalOf, r0 } from '../lib/util';
-import { Modal, MacroChips, NumField, TextField, useToast, canAutoFocus } from './ui';
+import { Modal, Shell, MacroChips, NumField, TextField, useToast, canAutoFocus } from './ui';
 import FoodEditor from './FoodEditor';
 
 function MealSelect({ value, onChange }) {
@@ -66,7 +66,7 @@ function AmountStep({ food, date, meal: meal0, amount0, onBack, onDone }) {
 }
 
 // 從食物清單選擇
-export function PickFoodDialog({ date, meal, onClose, presetFood, presetAmount }) {
+export function PickFoodDialog({ date, meal, onClose, presetFood, presetAmount, embedded }) {
   const toast = useToast();
   const foods = useDocs('foods');
   const logs = useDocs('logs');
@@ -90,7 +90,7 @@ export function PickFoodDialog({ date, meal, onClose, presetFood, presetAmount }
 
   return (
     <>
-      <Modal title={picked ? '輸入份量' : '從食物清單選擇'} onClose={onClose}>
+      <Shell embedded={embedded} title={picked ? '輸入份量' : '從食物清單選擇'} onClose={onClose}>
         {picked ? (
           <AmountStep food={picked} date={date} meal={meal} amount0={presetAmount} onBack={presetFood ? null : () => setPicked(null)} onDone={done} />
         ) : (
@@ -120,7 +120,7 @@ export function PickFoodDialog({ date, meal, onClose, presetFood, presetAmount }
             </ul>
           </>
         )}
-      </Modal>
+      </Shell>
       {creating && (
         <FoodEditor
           initial={{ name: q }}
@@ -136,7 +136,7 @@ export function PickFoodDialog({ date, meal, onClose, presetFood, presetAmount }
 }
 
 // 手動輸入一次性的餐點（直接填總營養素）
-export function ManualDialog({ date, meal: meal0, onClose }) {
+export function ManualDialog({ date, meal: meal0, onClose, embedded }) {
   const toast = useToast();
   const [name, setName] = useState('');
   const [c, setC] = useState('');
@@ -151,7 +151,8 @@ export function ManualDialog({ date, meal: meal0, onClose }) {
     onClose();
   };
   return (
-    <Modal
+    <Shell
+      embedded={embedded}
       title="手動輸入"
       onClose={onClose}
       footer={
@@ -171,7 +172,7 @@ export function ManualDialog({ date, meal: meal0, onClose }) {
       <div className="preview">
         <MacroChips m={m} />
       </div>
-    </Modal>
+    </Shell>
   );
 }
 

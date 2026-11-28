@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useDocs, useMeta, getDoc } from '../lib/store';
 import { DEFAULT_TARGETS, MEALS, addDays, defaultMeal, kcalOf, prettyDate, r0, r1, todayStr } from '../lib/util';
 import { MacroChips } from '../components/ui';
-import { PickFoodDialog, ManualDialog, EditLogDialog } from '../components/LogDialogs';
-import PhotoDialog from '../components/PhotoDialog';
+import { PickFoodDialog, EditLogDialog } from '../components/LogDialogs';
+import AddDialog from '../components/AddDialog';
 
 const BARS = [
   { k: 'c', label: '碳水', cls: 'c' },
@@ -103,17 +103,9 @@ export default function Today() {
 
       <Summary eaten={eaten} targets={targets} />
 
-      <div className="actions">
-        <button className="btn big" onClick={() => setDialog({ type: 'pick' })}>
-          📋 食物清單
-        </button>
-        <button className="btn big" onClick={() => setDialog({ type: 'photo' })}>
-          📷 拍照分析
-        </button>
-        <button className="btn big" onClick={() => setDialog({ type: 'manual' })}>
-          ✏️ 手動輸入
-        </button>
-      </div>
+      <button className="btn primary add-main" onClick={() => setDialog({ type: 'add' })}>
+        ＋ 新增食物
+      </button>
 
       {recent.length > 0 && (
         <section className="card">
@@ -161,7 +153,7 @@ export default function Today() {
           </section>
         );
       })}
-      {!dayLogs.length && <p className="empty">這天還沒有記錄，從上面的按鈕開始吧！</p>}
+      {!dayLogs.length && <p className="empty">這天還沒有記錄，按「＋ 新增食物」開始吧！</p>}
 
       {dialog?.type === 'pick' && (
         <PickFoodDialog
@@ -172,8 +164,7 @@ export default function Today() {
           onClose={close}
         />
       )}
-      {dialog?.type === 'manual' && <ManualDialog date={date} meal={meal} onClose={close} />}
-      {dialog?.type === 'photo' && <PhotoDialog date={date} meal={meal} onClose={close} />}
+      {dialog?.type === 'add' && <AddDialog date={date} meal={meal} onClose={close} />}
       {dialog?.type === 'edit' && <EditLogDialog log={dialog.log} onClose={close} />}
     </div>
   );
