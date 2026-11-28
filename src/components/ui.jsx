@@ -1,14 +1,48 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { kcalOf, r0, r1 } from '../lib/util';
 
+// 手機（觸控）上不要自動彈出鍵盤，避免視窗被鍵盤推出畫面
+export const canAutoFocus = typeof window !== 'undefined' && !window.matchMedia?.('(pointer: coarse)').matches;
+
+// 依照「實際可見區域」（扣掉鍵盤）定位視窗
+function useVisualViewport() {
+  const [box, setBox] = useState(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setBox({ top: vv.offsetTop, height: vv.height });
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
+  return box;
+}
+
 export function Modal({ title, onClose, children, footer }) {
+  const box = useVisualViewport();
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
+  // 視窗開著時鎖住背景捲動
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="modal-backdrop"
+      style={box ? { top: box.top, height: box.height, bottom: 'auto' } : undefined}
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <div className="modal" role="dialog" aria-label={title}>
         <div className="modal-head">
           <h2>{title}</h2>
@@ -78,7 +112,7 @@ export function NumField({ label, value, onChange, suffix, step = 'any', autoFoc
           step={step}
           min="0"
           value={value}
-          autoFocus={autoFocus}
+          autoFocus={canAutoFocus && autoFocus}
           onFocus={(e) => e.target.select()}
           onChange={(e) => onChange(e.target.value)}
         />
@@ -92,7 +126,7 @@ export function TextField({ label, value, onChange, placeholder, autoFocus }) {
   return (
     <label className="field">
       <span>{label}</span>
-      <input value={value} placeholder={placeholder} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} />
+      <input value={value} placeholder={placeholder} autoFocus={canAutoFocus && autoFocus} onChange={(e) => onChange(e.target.value)} />
     </label>
   );
 }

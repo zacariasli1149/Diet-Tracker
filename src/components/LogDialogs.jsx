@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { put, useDocs, softDelete, restoreDoc, getDoc } from '../lib/store';
 import { MEALS, macrosForFood, num, unitLabel, basisLabel, kcalOf, r0 } from '../lib/util';
-import { Modal, MacroChips, NumField, TextField, useToast } from './ui';
+import { Modal, MacroChips, NumField, TextField, useToast, canAutoFocus } from './ui';
 import FoodEditor from './FoodEditor';
 
 function MealSelect({ value, onChange }) {
@@ -96,7 +96,7 @@ export function PickFoodDialog({ date, meal, onClose, presetFood, presetAmount }
         ) : (
           <>
             <div className="search-row">
-              <input className="search" placeholder="搜尋食物或筆記…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+              <input className="search" placeholder="搜尋食物或筆記…" value={q} onChange={(e) => setQ(e.target.value)} autoFocus={canAutoFocus} />
               <button className="btn" onClick={() => setCreating(true)}>
                 ＋ 新食物
               </button>
