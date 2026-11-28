@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { analyzeFoodPhoto, resizeImage, getApiKey } from '../lib/ai';
+import { syncEnabled } from '../lib/store';
 import { put, softDelete } from '../lib/store';
 import { MEALS, num, r1 } from '../lib/util';
 import { Modal, MacroChips, useToast } from './ui';
@@ -118,7 +119,7 @@ export default function PhotoDialog({ date, meal: meal0, onClose }) {
         )
       }
     >
-      {!getApiKey() && <p className="warn">尚未設定 API Key，請先到「設定 → AI 照片辨識」填入。</p>}
+      {!getApiKey() && !syncEnabled() && <p className="warn">尚未設定 AI：請先開啟雲端同步（伺服器金鑰），或到「設定 → AI 照片辨識」填入金鑰。</p>}
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
       {img ? (
         <img className="photo" src={img.dataUrl} alt="餐點" onClick={() => fileRef.current.click()} />

@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 必須和 Cloudflare 後台的 Worker 名稱一致
+  "name": "diet-tracker",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "SYNC", "class_name": "SyncStore" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["SyncStore"] }],
+  "observability": { "enabled": true }
+  // 密鑰（在 Cloudflare 後台 → Settings → Variables and Secrets 設定，類型選 Secret）：
+  //   SYNC_TOKEN         同步密碼（必填）
+  //   ANTHROPIC_API_KEY  照片分析用（選填）
+}

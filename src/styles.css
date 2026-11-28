@@ -251,3 +251,17 @@ main { max-width: 640px; margin: 0 auto; padding: 0 16px calc(env(safe-area-inse
 .ex-body { flex: 1; border: 0; background: none; text-align: left; display: flex; flex-direction: column; cursor: pointer; padding: 2px 0; }
 .ex-move { display: flex; flex-direction: column; }
 .ex-move button { border: 0; background: none; color: var(--muted); font-size: 11px; padding: 1px 6px; cursor: pointer; }
+
+/* 同步狀態 */
+button.badge { cursor: pointer; }
+.sync-dot {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--card);
+  display: grid; place-items: center; font-weight: 700; cursor: pointer; padding: 0;
+}
+.sync-dot.ok { color: #16a34a; }
+.sync-dot.err { color: var(--danger); border-color: var(--danger); }
+.sync-dot.off { color: var(--muted); }
+.sync-dot.spin span { display: inline-block; animation: spin 1s linear infinite; color: var(--brand); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.muted-tag { font-weight: 400; margin-left: 6px; }
+.sync-line { margin: 4px 0 10px; }

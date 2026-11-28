@@ -14,10 +14,25 @@ const TABS = [
   { id: 'settings', label: '設定', icon: '⚙️', C: Settings },
 ];
 
-function SyncBadge({ st }) {
-  if (!st.authReady) return <span className="badge">載入中…</span>;
-  if (st.mode === 'cloud') return <span className="badge ok">{st.pending ? '⏳ 同步中' : '☁️ 已同步'}</span>;
-  return <span className="badge warn">📱 本機模式</span>;
+function SyncBadge({ st, onClick }) {
+  const s = st.sync;
+  if (!s.enabled)
+    return (
+      <button className="badge warn" onClick={onClick}>
+        📱 本機模式
+      </button>
+    );
+  const map = {
+    syncing: ['sync-dot spin', '⟳', '同步中'],
+    error: ['sync-dot err', '!', '同步失敗'],
+    offline: ['sync-dot off', '⏸', '離線中'],
+  };
+  const [cls, icon, label] = map[s.status] || ['sync-dot ok', '✓', '已同步'];
+  return (
+    <button className={cls} onClick={onClick} aria-label={label} title={label}>
+      <span>{icon}</span>
+    </button>
+  );
 }
 
 export default function App() {
@@ -41,24 +56,22 @@ export default function App() {
 
   // 資料載入後檢查是否需要每日自動備份（等雲端第一批資料到齊）
   useEffect(() => {
-    if (!st.authReady || backedUp.current) return;
+    if (!st.ready || backedUp.current) return;
     const t = setTimeout(() => {
       backedUp.current = true;
       maybeAutoBackup();
     }, 3000);
     return () => clearTimeout(t);
-  }, [st.authReady, st.mode]);
+  }, [st.ready]);
 
   const Current = TABS.find((t) => t.id === tab)?.C || Today;
   return (
     <ToastProvider>
       <header className="top">
         <h1>{TABS.find((t) => t.id === tab)?.label}</h1>
-        <SyncBadge st={st} />
+        <SyncBadge st={st} onClick={() => setTab('settings')} />
       </header>
-      <main>
-        <Current />
-      </main>
+      <main>{st.ready ? <Current /> : <p className="empty">載入中…</p>}</main>
       <nav className="tabs">
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>

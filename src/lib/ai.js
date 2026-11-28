@@ -1,4 +1,7 @@
 // 照片 → 食物份量與營養素估算（Claude 視覺模型）
+// 開啟雲端同步時走 Cloudflare Worker（金鑰放在伺服器）；否則用這台裝置上的金鑰直接呼叫。
+import { FOOD_SCHEMA, FOOD_SYSTEM, userText } from '../shared/foodPrompt';
+import { api, syncEnabled } from './store';
 
 const KEY = 'dt:anthropicKey';
 export const getApiKey = () => {
@@ -16,42 +19,6 @@ export const setApiKey = (k) => {
     /* ignore */
   }
 };
-
-const SCHEMA = {
-  type: 'object',
-  additionalProperties: false,
-  required: ['items', 'notes'],
-  properties: {
-    items: {
-      type: 'array',
-      items: {
-        type: 'object',
-        additionalProperties: false,
-        required: ['name', 'grams', 'carbs_g', 'fat_g', 'protein_g', 'confidence', 'assumption'],
-        properties: {
-          name: { type: 'string', description: '食物名稱（繁體中文）' },
-          grams: { type: 'number', description: '估計可食用重量（公克，熟重）' },
-          carbs_g: { type: 'number' },
-          fat_g: { type: 'number' },
-          protein_g: { type: 'number' },
-          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
-          assumption: { type: 'string', description: '份量判斷依據與假設，例如烹調方式、用油量、參考物' },
-        },
-      },
-    },
-    notes: { type: 'string', description: '整體說明或建議使用者補充的資訊' },
-  },
-};
-
-const SYSTEM = `你是一位專業的營養師，專門從餐點照片估算份量與三大營養素（碳水、脂肪、蛋白質）。
-規則：
-- 把照片中每一樣可分開的食物列成一個項目（例如白飯、雞腿、青菜分開），醬料/湯汁若明顯也列出。
-- 以「熟重、可食用部分」估算公克數。利用餐具、碗盤、手、包裝等參考物推估大小。
-- 營養素參考台灣衛福部食品營養成分資料庫或 USDA 的常見數值。
-- 一定要把烹調用油、醬汁、勾芡等隱藏熱量算進去，並在 assumption 說明假設的用油量。
-- 如果使用者有提供重量或內容的補充，請以使用者提供的為準。
-- 如果有包裝營養標示可讀，請直接使用標示數值。
-- 數值取到小數點後一位。不確定時給最可能的估計，並把 confidence 設為 low。`;
 
 // 壓縮圖片，避免上傳太大
 export function resizeImage(file, maxSide = 1280, quality = 0.85) {
@@ -73,12 +40,23 @@ export function resizeImage(file, maxSide = 1280, quality = 0.85) {
 }
 
 export async function analyzeFoodPhoto({ base64, mediaType, hint }) {
+  if (syncEnabled()) {
+    try {
+      return (await api('/analyze', { base64, mediaType, hint })).result;
+    } catch (e) {
+      // 伺服器沒設定金鑰 → 改用這台裝置的金鑰
+      if (e.code !== 'no_key' || !getApiKey()) throw e;
+    }
+  }
+  return analyzeDirect({ base64, mediaType, hint });
+}
+
+async function analyzeDirect({ base64, mediaType, hint }) {
   const apiKey = getApiKey();
-  if (!apiKey) throw new Error('請先到「設定」填入 Anthropic API Key');
+  if (!apiKey) throw new Error('尚未設定 AI 金鑰：請在 Cloudflare 設定 ANTHROPIC_API_KEY，或到「設定」填入這台裝置的金鑰');
 
   // SDK 按需載入，讓 App 首次開啟更快
   const { default: Anthropic } = await import('@anthropic-ai/sdk');
-  // 個人使用：金鑰只存在這台裝置的瀏覽器，不會同步到雲端
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
 
   let res;
@@ -88,14 +66,14 @@ export async function analyzeFoodPhoto({ base64, mediaType, hint }) {
       max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-      system: SYSTEM,
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: FOOD_SCHEMA } },
+      system: FOOD_SYSTEM,
       messages: [
         {
           role: 'user',
           content: [
             { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
-            { type: 'text', text: hint?.trim() ? `補充資訊：${hint.trim()}` : '請分析這張餐點照片。' },
+            { type: 'text', text: userText(hint) },
           ],
         },
       ],

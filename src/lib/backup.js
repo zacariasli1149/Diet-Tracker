@@ -1,9 +1,10 @@
 // 備份快照：每天自動一份（保留 30 份），也可手動建立 / 匯出 / 匯入。
-import { getAll, put, bulk, hardDelete } from './store';
+// 開啟雲端同步時，備份存在 Cloudflare 伺服器（所有裝置共用）；沒開同步時存在這台裝置。
+import { getAll, put, bulk, hardDelete, api, syncEnabled, syncNow } from './store';
 import { addDays, todayStr } from './util';
 
 const KEEP = 30;
-const MAX_BYTES = 900_000; // Firestore 單一文件上限 1MB，留點空間
+const MAX_BYTES = 2_000_000; // 單份備份上限，太大時只保留近期的飲食紀錄
 const DATA_COLLS = ['foods', 'logs', 'meta'];
 
 function snapshotData() {
@@ -54,6 +55,7 @@ function pruneBackups() {
 }
 
 export function maybeAutoBackup() {
+  if (syncEnabled()) return; // 伺服器每天自動備份
   const latest = listBackups()[0];
   const hasData = getAll('foods').length + getAll('logs').length + getAll('meta').length > 0;
   if (!hasData) return;
@@ -61,8 +63,9 @@ export function maybeAutoBackup() {
 }
 
 // 還原：快照裡的資料寫回；目前有、快照沒有的資料改成「軟刪除」（所以還原本身也能再還原）
-export function restoreFromData(data, logsSince = null) {
-  createBackup('還原前自動備份');
+export async function restoreFromData(data, logsSince = null) {
+  if (syncEnabled()) await api('/backups', { reason: '匯入前自動備份' });
+  else createBackup('還原前自動備份');
   const ops = [];
   for (const c of DATA_COLLS) {
     const snapDocs = data[c] || [];
@@ -85,6 +88,16 @@ export function restoreFromData(data, logsSince = null) {
 
 export function restoreBackup(b) {
   return restoreFromData(JSON.parse(b.json), b.logsSince);
+}
+
+// ---------- 伺服器備份（開啟同步時） ----------
+export const listServerBackups = async () => (await api('/backups')).backups;
+export const createServerBackup = (reason = '手動備份') => api('/backups', { reason });
+export async function restoreServerBackup(id) {
+  await syncNow(); // 先把這台裝置尚未上傳的變更送出
+  const res = await api('/restore', { id });
+  await syncNow(); // 拿回還原後的資料
+  return res.changed;
 }
 
 export function exportJSON() {

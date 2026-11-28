@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react';
-import { put, useMeta, useDocs, useStoreState, restoreDoc, hardDelete, uploadLocalToCloud, localHasData } from '../lib/store';
-import { createBackup, restoreBackup, exportJSON, importJSONFile } from '../lib/backup';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { put, useMeta, useDocs, useStoreState, restoreDoc, hardDelete, enableSync, disableSync, syncNow } from '../lib/store';
+import { createBackup, restoreBackup, exportJSON, importJSONFile, listServerBackups, createServerBackup, restoreServerBackup } from '../lib/backup';
 import { getApiKey, setApiKey } from '../lib/ai';
-import { parseConfig, saveConfig, loadConfig, signIn, logOut } from '../lib/firebase';
 import { kcalOf, num, r0, fmtTime, prettyDate, DEFAULT_TARGETS } from '../lib/util';
 import { NumField, useToast } from '../components/ui';
 
@@ -37,79 +36,72 @@ function Targets({ s }) {
   );
 }
 
+const fmtFull = (ts) => (ts ? new Date(ts).toLocaleString('zh-TW') : '');
+
 function Sync() {
   const toast = useToast();
   const st = useStoreState();
-  const [text, setText] = useState('');
-  const [show, setShow] = useState(!st.cloudConfigured);
-  const cfg = loadConfig();
+  const s = st.sync;
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
 
-  const saveCfg = () => {
-    const c = parseConfig(text);
-    if (!c) return alert('看不懂這段設定，請貼上 Firebase 主控台的 firebaseConfig（要有 apiKey 與 projectId）');
-    saveConfig(c);
-    location.reload();
+  const enable = async () => {
+    if (!token.trim()) return;
+    setBusy(true);
+    try {
+      await enableSync(token.trim());
+      setToken('');
+      toast('雲端同步已開啟');
+    } catch (e) {
+      alert(e.code === 'not_configured' ? '伺服器還沒設定同步密碼（SYNC_TOKEN），請先到 Cloudflare 設定。' : e.message);
+    } finally {
+      setBusy(false);
+    }
   };
+
+  let line;
+  if (s.status === 'syncing') line = '同步中…';
+  else if (s.status === 'error') line = <span className="error">同步失敗：{s.error}</span>;
+  else if (s.status === 'offline') line = '離線中，連上網路後會自動同步';
+  else if (s.lastSyncAt) line = `已同步（上次同步 ${fmtFull(s.lastSyncAt)}）`;
+  else line = '尚未同步';
 
   return (
     <section className="card">
-      <h3>☁️ 雲端同步</h3>
-      {st.cloudConfigured ? (
-        st.user ? (
-          <>
-            <p>
-              已登入：<b>{st.user.email}</b>
-              <br />
-              <small>{st.pending ? '⏳ 有變更等待上傳（離線時會自動排隊）' : '✅ 已同步'}</small>
-            </p>
-            {localHasData() && (
-              <button
-                className="btn"
-                onClick={() => {
-                  if (!confirm('把這台裝置「本機模式」的資料上傳到雲端？相同 ID 的資料會被覆蓋。')) return;
-                  toast(`已上傳 ${uploadLocalToCloud()} 筆`);
-                }}
-              >
-                上傳本機資料到雲端
-              </button>
-            )}
-            <button className="btn ghost" onClick={() => logOut()}>
-              登出
-            </button>
-          </>
-        ) : (
-          <>
-            <p className="hint">目前是本機模式（資料只在這台裝置）。登入後即可跨裝置同步。</p>
-            <button className="btn primary" onClick={() => signIn().catch((e) => alert('登入失敗：' + e.message))}>
-              使用 Google 登入
-            </button>
-          </>
-        )
-      ) : (
-        <p className="hint">尚未設定 Firebase，目前資料只存在這台裝置的瀏覽器。依 README 建立免費的 Firebase 專案後，把設定貼在下面。</p>
-      )}
-      <button className="link" onClick={() => setShow(!show)}>
-        {show ? '隱藏' : '顯示'} Firebase 設定
-      </button>
-      {show && (
+      <h3>
+        <span>
+          ☁️ 雲端同步 <small className="muted-tag">{s.enabled ? '已開啟' : '未開啟'}</small>
+        </span>
+      </h3>
+      {s.enabled ? (
         <>
-          {cfg && <p className="hint">目前專案：{cfg.projectId}</p>}
-          <textarea rows={5} value={text} onChange={(e) => setText(e.target.value)} placeholder={'const firebaseConfig = {\n  apiKey: "...",\n  authDomain: "...",\n  projectId: "...",\n  ...\n};'} />
+          <p className="sync-line">{line}</p>
+          {s.pending > 0 && s.status !== 'syncing' && <p className="hint">{s.pending} 筆變更等待上傳</p>}
+          <div className="row-end wrap">
+            <button className="btn" disabled={s.status === 'syncing'} onClick={() => syncNow()}>
+              立即同步
+            </button>
+            <button
+              className="btn ghost"
+              onClick={() => {
+                if (!confirm('這台裝置停止同步？資料仍會留在這台裝置，雲端資料不受影響。')) return;
+                disableSync();
+                toast('這台裝置已停止同步');
+              }}
+            >
+              這台裝置停止同步
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="hint">
+            開啟後，資料會同步到你的 Cloudflare，手機、電腦都看得到同一份；換手機也不怕資料不見。輸入你在 Cloudflare 設定的同步密碼（SYNC_TOKEN）。
+          </p>
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="同步密碼" autoComplete="current-password" />
           <div className="row-end">
-            {cfg && (
-              <button
-                className="btn ghost danger"
-                onClick={() => {
-                  if (!confirm('移除 Firebase 設定並回到本機模式？雲端資料不會被刪除。')) return;
-                  saveConfig(null);
-                  location.reload();
-                }}
-              >
-                移除設定
-              </button>
-            )}
-            <button className="btn primary" onClick={saveCfg}>
-              儲存並重新載入
+            <button className="btn primary" disabled={busy || !token.trim()} onClick={enable}>
+              {busy ? '連線中…' : '開啟同步'}
             </button>
           </div>
         </>
@@ -125,7 +117,10 @@ function ApiKey() {
     <section className="card">
       <h3>📷 AI 照片辨識</h3>
       <p className="hint">
-        需要 Anthropic API Key（到 platform.claude.com 申請，按用量計費，一張照片大約幾美分）。金鑰只存在這台裝置，不會同步到雲端；換手機要重新輸入。
+        建議做法：在 Cloudflare 設定密鑰 ANTHROPIC_API_KEY，開啟雲端同步的裝置都能直接用，金鑰也不會留在手機上。
+      </p>
+      <p className="hint">
+        沒開同步時，也可以在這裡填入只存在這台裝置的金鑰（到 platform.claude.com 申請，按用量計費，一張照片大約幾美分）。
       </p>
       <input type="password" value={k} onChange={(e) => setK(e.target.value)} placeholder="sk-ant-..." autoComplete="off" />
       <div className="row-end">
@@ -191,14 +186,59 @@ function Trash() {
 
 function Backups() {
   const toast = useToast();
-  const backups = useDocs('backups').sort((a, b) => b.createdAt - a.createdAt);
+  const st = useStoreState();
+  const server = st.sync.enabled;
+  const localBackups = useDocs('backups').sort((a, b) => b.createdAt - a.createdAt);
+  const [remote, setRemote] = useState(null);
+  const [err, setErr] = useState('');
   const fileRef = useRef();
+
+  const refresh = useCallback(() => {
+    if (!server) return;
+    setErr('');
+    listServerBackups()
+      .then(setRemote)
+      .catch((e) => setErr(e.message));
+  }, [server]);
+  useEffect(refresh, [refresh]);
+
+  const backups = server ? remote || [] : localBackups;
+
+  const backupNow = async () => {
+    try {
+      if (server) {
+        await syncNow();
+        await createServerBackup('手動備份');
+        refresh();
+      } else createBackup('手動備份');
+      toast('已建立備份');
+    } catch (e) {
+      alert('備份失敗：' + e.message);
+    }
+  };
+
+  const restore = async (b) => {
+    if (!confirm(`把所有資料還原到 ${fmtTime(b.createdAt)} 的狀態？（目前狀態會先自動備份）`)) return;
+    try {
+      if (server) {
+        await restoreServerBackup(b.id);
+        refresh();
+      } else await restoreBackup(b);
+      toast('已還原');
+    } catch (e) {
+      alert('還原失敗：' + e.message);
+    }
+  };
+
   return (
     <section className="card">
       <h3>🛟 備份與還原</h3>
-      <p className="hint">每天第一次開啟 App 會自動備份（保留最近 30 份）。還原前會先自動備份目前的狀態，所以還原錯了也能再還原回來。</p>
+      <p className="hint">
+        {server ? '備份存在 Cloudflare 伺服器，所有裝置共用。' : '備份存在這台裝置。'}
+        每天自動備份一次（保留最近 30 份）。還原前會先自動備份目前的狀態，所以還原錯了也能再還原回來。
+      </p>
       <div className="row-end wrap">
-        <button className="btn" onClick={() => (createBackup('手動備份'), toast('已建立備份'))}>
+        <button className="btn" onClick={backupNow}>
           立即備份
         </button>
         <button className="btn" onClick={exportJSON}>
@@ -225,6 +265,9 @@ function Backups() {
           }}
         />
       </div>
+      {err && <p className="error">{err}</p>}
+      {server && remote === null && !err && <p className="hint">載入中…</p>}
+      {!backups.length && (remote !== null || !server) && <p className="hint">還沒有備份。</p>}
       <ul className="list">
         {backups.map((b) => (
           <li key={b.id}>
@@ -235,14 +278,7 @@ function Backups() {
                 {b.logsSince && `（記錄自 ${b.logsSince}）`}
               </small>
             </div>
-            <button
-              className="btn small"
-              onClick={() => {
-                if (!confirm(`把所有資料還原到 ${fmtTime(b.createdAt)} 的狀態？`)) return;
-                restoreBackup(b);
-                toast('已還原');
-              }}
-            >
+            <button className="btn small" onClick={() => restore(b)}>
               還原
             </button>
           </li>
@@ -261,7 +297,7 @@ export default function Settings() {
       <ApiKey />
       <Trash />
       <Backups />
-      <p className="hint center">減脂日記 v0.1.1</p>
+      <p className="hint center">減脂日記 v0.2.0</p>
     </div>
   );
 }
