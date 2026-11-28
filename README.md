@@ -16,11 +16,12 @@
 | 防誤刪 | 刪除都會先進「垃圾桶」可還原；每天自動備份（保留 30 份），可還原到任一時間點；可匯出 / 匯入 JSON 檔 |
 | 雲端同步 | Firebase（Google 登入 + Firestore），離線也能用，連上網後自動同步 |
 
-## 一、部署到 GitHub Pages（免費）
+## 一、部署（Cloudflare Workers，已連接 GitHub）
 
-1. 到 GitHub repo → **Settings → Pages → Build and deployment → Source** 選 **GitHub Actions**。
-2. 推送程式碼後，Actions 會自動建置並部署，網址會是 `https://<你的帳號>.github.io/Diet-Tracker/`。
-3. 用手機瀏覽器打開 → 「分享 → 加入主畫面」（iPhone 用 Safari）。
+App 部署在 Cloudflare，並連接這個 GitHub repo。推送到生產分支後，Cloudflare 會自動執行 `npm run build`，把 `dist/` 發布出去，大約 1–2 分鐘生效。
+
+- 建置指令：`npm run build`，輸出目錄：`dist`
+- 用手機瀏覽器打開網址 → 「分享 → 加入主畫面」（iPhone 建議用 Safari）。
 
 > 沒設定 Firebase 前，App 會以「本機模式」運作，資料只存在該裝置的瀏覽器。
 
@@ -28,12 +29,12 @@
 
 1. 到 <https://console.firebase.google.com> 建立專案。
 2. **Build → Authentication → Get started → Sign-in method** 啟用 **Google**。
-3. **Authentication → Settings → Authorized domains** 加入 `<你的帳號>.github.io`。
+3. **Authentication → Settings → Authorized domains** 加入你的 Cloudflare 網域（例如 `xxx.<帳號>.workers.dev`）。
 4. **Build → Firestore Database → Create database**（選離你近的區域，例如 `asia-east1` 台灣）。
 5. Firestore → **Rules**，貼上本 repo 的 [`firestore.rules`](firestore.rules) 並發布（確保只有你自己能讀寫自己的資料）。
 6. **Project settings → General → Your apps → 新增 Web App**，複製 `firebaseConfig`。
 7. 打開 App → **設定 → 雲端同步 → 顯示 Firebase 設定**，貼上後按「儲存並重新載入」，再用 Google 登入。
-   - 也可以把 config（JSON）存成 repo 的 Actions 變數 `FIREBASE_CONFIG`，之後每台裝置就不用再貼。Firebase web config 不是機密，安全性是靠上面的 Rules。
+   - 也可以在 Cloudflare 的建置環境變數加上 `VITE_FIREBASE_CONFIG`（內容為 config JSON），之後每台裝置就不用再貼。Firebase web config 不是機密，安全性是靠上面的 Rules。
 8. 如果之前在本機模式已經有資料，登入後按「上傳本機資料到雲端」。
 
 ## 三、設定拍照分析（選用）
