@@ -269,7 +269,7 @@ export default function Settings() {
       <Sync />
       <Trash />
       <Backups />
-      <p className="hint center">減脂日記 v{__APP_VERSION__}</p>
+      <p className="hint center">Stefit v{__APP_VERSION__}</p>
     </div>
   );
 }

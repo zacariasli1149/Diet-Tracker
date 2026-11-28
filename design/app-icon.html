@@ -1,0 +1,12 @@
+<!-- 主畫面圖示的原始設計。修改後用瀏覽器以 1024x1024 截圖，輸出 public/apple-touch-icon.png(180)、icon-192.png、icon-512.png -->
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0}
+.icon{width:1024px;height:1024px;background:radial-gradient(circle at 28% 18%,#202020 0%,#060606 72%);display:flex;align-items:center;justify-content:center}
+.grp{display:flex;flex-direction:column;align-items:flex-start;transform:translate(10px,-6px)}
+.word{transform:skewX(-9deg);font-family:'Inter Display';font-weight:900;font-style:italic;font-size:228px;letter-spacing:-10px;color:#fff;line-height:.9;white-space:nowrap;padding-right:12px}
+.bars{display:flex;gap:18px;margin-top:40px;margin-left:-30px}
+.bars i{display:block;height:38px;transform:skewX(-36deg);border-radius:4px}
+.b1{width:44px;background:#2dd4bf;opacity:.3}
+.b2{width:110px;background:#2dd4bf;opacity:.6}
+.b3{width:520px;background:linear-gradient(90deg,#14b8a6,#2dd4bf 55%,#a3e635)}
+</style></head><body><div class="icon" id="i"><div class="grp"><div class="word">STEFIT</div><div class="bars"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div></div></div></body></html>
