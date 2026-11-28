@@ -5,7 +5,7 @@ import { addDays, todayStr } from './util';
 
 const KEEP = 30;
 const MAX_BYTES = 2_000_000; // 單份備份上限，太大時只保留近期的飲食紀錄
-const DATA_COLLS = ['foods', 'logs', 'meta'];
+const DATA_COLLS = ['foods', 'logs', 'meta', 'exercises'];
 
 function snapshotData() {
   const strip = (d) => {
@@ -16,6 +16,7 @@ function snapshotData() {
     foods: getAll('foods'),
     logs: getAll('logs').map(strip),
     meta: getAll('meta'),
+    exercises: getAll('exercises'),
   };
   let logsSince = null;
   let json = JSON.stringify(data);
@@ -37,6 +38,7 @@ export function createBackup(reason = '手動備份') {
     counts: {
       foods: data.foods.filter((d) => !d.deletedAt).length,
       logs: data.logs.filter((d) => !d.deletedAt).length,
+      exercises: data.exercises.filter((d) => !d.deletedAt).length,
     },
     size: json.length,
     json,
@@ -57,7 +59,7 @@ function pruneBackups() {
 export function maybeAutoBackup() {
   if (syncEnabled()) return; // 伺服器每天自動備份
   const latest = listBackups()[0];
-  const hasData = getAll('foods').length + getAll('logs').length + getAll('meta').length > 0;
+  const hasData = getAll('foods').length + getAll('logs').length + getAll('meta').length + getAll('exercises').length > 0;
   if (!hasData) return;
   if (!latest || Date.now() - latest.createdAt > 24 * 3600 * 1000) createBackup('每日自動備份');
 }

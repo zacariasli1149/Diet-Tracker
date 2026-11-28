@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { put, useMeta, getDoc } from '../lib/store';
+import { put, useMeta, getDoc, useStoreVersion } from '../lib/store';
 import { newId, fmtTime } from '../lib/util';
 import { Modal, NumField, TextField, useToast } from '../components/ui';
+import { exSummary, partLabel, resolveEx, useLocations, weightAt } from '../lib/workout';
+import Exercises, { ExerciseBrowser, ExerciseLibEditor, LocationBar } from './Exercises';
 
 const emptyPlan = () => ({
   cycle: 1,
@@ -14,58 +16,112 @@ function TitleInput({ value, onSave }) {
   return <input className="inline-name" value={v} onChange={(e) => setV(e.target.value)} onBlur={() => v !== value && onSave(v)} />;
 }
 
-// 顯示用：「4 組 × 8 下 · 60 kg」，再接備註
-export function exSummary(e) {
-  const parts = [];
-  if (e.sets && e.reps) parts.push(`${e.sets} 組 × ${e.reps} 下`);
-  else if (e.sets) parts.push(`${e.sets} 組`);
-  else if (e.reps) parts.push(`${e.reps} 下`);
-  if (e.weight) parts.push(`${e.weight} kg`);
-  const note = e.note ?? e.detail; // 舊版只有 detail 一個欄位
-  if (note) parts.push(note);
-  return parts.join(' · ');
-}
-
 const toNum = (v) => {
   const n = parseFloat(String(v).replace(',', '.'));
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-function ExerciseEditor({ ex, onSave, onDelete, onClose }) {
-  const [name, setName] = useState(ex?.name || '');
-  const [weight, setWeight] = useState(ex?.weight ?? '');
+// 菜單裡的一個動作：從動作清單選（重量自動帶入），只要填組數、次數
+function PlanExerciseEditor({ ex, onSave, onDelete, onClose }) {
+  const { current, currentName } = useLocations();
+  const legacy = ex && !ex.exerciseId; // 舊版：名稱與重量直接存在菜單裡
+  const [mode, setMode] = useState(legacy ? 'legacy' : ex ? 'form' : 'pick');
+  const [libId, setLibId] = useState(ex?.exerciseId || null);
   const [sets, setSets] = useState(ex?.sets ?? '');
   const [reps, setReps] = useState(ex?.reps ?? '');
   const [note, setNote] = useState(ex?.note ?? ex?.detail ?? '');
+  const [name, setName] = useState(ex?.name || '');
+  const [weight, setWeight] = useState(ex?.weight ?? '');
+  const [editLib, setEditLib] = useState(false);
+  const lib = libId ? getDoc('exercises', libId) : null;
+  useStoreVersion(); // 清單裡的重量被修改時即時更新
+  const w = weightAt(lib, current);
+
   const save = () => {
-    if (!name.trim()) return alert('請輸入動作名稱');
-    const { detail, ...rest } = ex || {};
-    onSave({ ...rest, id: ex?.id || newId(), name: name.trim(), weight: toNum(weight), sets: toNum(sets), reps: toNum(reps), note: note.trim() });
+    const base = { id: ex?.id || newId(), done: ex?.done || false, sets: toNum(sets), reps: toNum(reps), note: note.trim() };
+    if (mode === 'legacy') {
+      if (!name.trim()) return alert('請輸入動作名稱');
+      return onSave({ ...base, name: name.trim(), weight: toNum(weight) });
+    }
+    if (!lib) return alert('請先選擇動作');
+    onSave({ ...base, exerciseId: lib.id, name: lib.name });
   };
+
+  const footer =
+    mode === 'pick' ? null : (
+      <>
+        {ex && (
+          <button className="btn danger ghost" onClick={onDelete}>
+            刪除
+          </button>
+        )}
+        <button className="btn primary" onClick={save}>
+          儲存
+        </button>
+      </>
+    );
+
   return (
-    <Modal
-      title={ex ? '編輯動作' : '新增動作'}
-      onClose={onClose}
-      footer={
+    <Modal title={mode === 'pick' ? '選擇動作' : ex ? '編輯菜單動作' : '新增菜單動作'} onClose={onClose} footer={footer}>
+      {mode === 'pick' && (
         <>
           {ex && (
-            <button className="btn danger ghost" onClick={onDelete}>
-              刪除
+            <button className="link" onClick={() => setMode(legacy ? 'legacy' : 'form')}>
+              ← 返回
             </button>
           )}
-          <button className="btn primary" onClick={save}>
-            儲存
-          </button>
+          <ExerciseBrowser
+            pickMode
+            newInitial={legacy ? { name, weights: toNum(weight) ? { [current]: toNum(weight) } : {} } : undefined}
+            onPick={(it) => {
+              setLibId(it.id);
+              setMode('form');
+            }}
+          />
         </>
-      }
-    >
-      <TextField label="動作名稱" value={name} onChange={setName} placeholder="例如：槓鈴臥推" autoFocus />
-      <div className="grid3">
-        <NumField label="重量" value={weight} onChange={setWeight} suffix="kg" />
-        <NumField label="組數" value={sets} onChange={setSets} suffix="組" step="1" />
-        <NumField label="次數" value={reps} onChange={setReps} suffix="下" step="1" />
-      </div>
-      <TextField label="備註（選填）" value={note} onChange={setNote} placeholder="例如：最後一組力竭、休息 90 秒" />
+      )}
+      {mode === 'form' && lib && (
+        <div className="picked">
+          <b>
+            <span className="part-tag">{partLabel(lib.part)}</span>
+            {lib.name}
+          </b>
+          <small>
+            {currentName}：{w === null ? '尚未設定重量' : `${w} kg`}
+            {' · '}
+            <button className="link inline" onClick={() => setEditLib(true)}>
+              修改重量
+            </button>
+            {' · '}
+            <button className="link inline" onClick={() => setMode('pick')}>
+              換動作
+            </button>
+          </small>
+          {lib.deletedAt && <small className="error">這個動作已從清單刪除，可到設定 → 垃圾桶還原</small>}
+        </div>
+      )}
+      {mode === 'legacy' && (
+        <>
+          <p className="warn">
+            這是舊版動作，重量直接寫在菜單裡。
+            <button className="link inline" onClick={() => setMode('pick')}>
+              改用動作清單 →
+            </button>
+          </p>
+          <TextField label="動作名稱" value={name} onChange={setName} />
+          <NumField label="重量" value={weight} onChange={setWeight} suffix="kg" />
+        </>
+      )}
+      {mode !== 'pick' && (
+        <>
+          <div className="grid2">
+            <NumField label="組數" value={sets} onChange={setSets} suffix="組" step="1" />
+            <NumField label="次數" value={reps} onChange={setReps} suffix="下" step="1" />
+          </div>
+          <TextField label="備註（選填）" value={note} onChange={setNote} placeholder="例如：最後一組力竭、休息 90 秒" />
+        </>
+      )}
+      {editLib && lib && <ExerciseLibEditor item={lib} onClose={() => setEditLib(false)} />}
     </Modal>
   );
 }
@@ -77,6 +133,23 @@ export default function Workout() {
   const [open, setOpen] = useState(null);
   const [edit, setEdit] = useState(null); // {day, ex}
   const [editMode, setEditMode] = useState(false);
+  const { current } = useLocations();
+  useStoreVersion();
+  const [view, setView] = useState(() => {
+    try {
+      return localStorage.getItem('dt:workoutView') || 'plan';
+    } catch {
+      return 'plan';
+    }
+  });
+  const chooseView = (v) => {
+    setView(v);
+    try {
+      localStorage.setItem('dt:workoutView', v);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const doneCount = plan.days.filter((d) => d.done).length;
   const nextIdx = plan.days.findIndex((d) => !d.done);
@@ -120,8 +193,31 @@ export default function Workout() {
     put('meta', { ...plan, days: plan.days.map((d) => ({ ...d, done: false, exercises: d.exercises.map((e) => ({ ...e, done: false })) })) });
   };
 
+  const top = (
+    <>
+      <div className="seg">
+        <button className={view === 'plan' ? 'on' : ''} onClick={() => chooseView('plan')}>
+          🏋️ 訓練菜單
+        </button>
+        <button className={view === 'lib' ? 'on' : ''} onClick={() => chooseView('lib')}>
+          📒 動作重量
+        </button>
+      </div>
+      <LocationBar />
+    </>
+  );
+
+  if (view === 'lib')
+    return (
+      <div className="page">
+        {top}
+        <Exercises />
+      </div>
+    );
+
   return (
     <div className="page">
+      {top}
       <section className="card cycle">
         <div>
           <b>第 {plan.cycle || 1} 輪</b>
@@ -161,7 +257,9 @@ export default function Workout() {
             </div>
             {isOpen && (
               <ul className="ex-list">
-                {d.exercises.map((e, idx) => (
+                {d.exercises.map((e0, idx) => {
+                  const e = resolveEx(e0, current);
+                  return (
                   <li key={e.id} className={e.done ? 'done' : ''}>
                     {editMode ? (
                       <>
@@ -169,7 +267,7 @@ export default function Workout() {
                           <button onClick={() => moveEx(i, idx, -1)}>▲</button>
                           <button onClick={() => moveEx(i, idx, 1)}>▼</button>
                         </div>
-                        <button className="ex-body" onClick={() => setEdit({ day: i, ex: e })}>
+                        <button className="ex-body" onClick={() => setEdit({ day: i, ex: e0 })}>
                           <b>{e.name}</b>
                           <small>{exSummary(e)}</small>
                         </button>
@@ -184,7 +282,8 @@ export default function Workout() {
                       </label>
                     )}
                   </li>
-                ))}
+                  );
+                })}
                 {editMode && (
                   <li>
                     <button className="btn ghost" onClick={() => setEdit({ day: i, ex: null })}>
@@ -222,12 +321,12 @@ export default function Workout() {
       )}
 
       {edit && (
-        <ExerciseEditor
+        <PlanExerciseEditor
           ex={edit.ex}
           onClose={() => setEdit(null)}
           onSave={(ex) => {
             const list = plan.days[edit.day].exercises;
-            const exercises = edit.ex ? list.map((e) => (e.id === ex.id ? ex : e)) : [...list, { ...ex, done: false }];
+            const exercises = edit.ex ? list.map((e) => (e.id === ex.id ? ex : e)) : [...list, ex];
             setDay(edit.day, { exercises });
             setEdit(null);
           }}

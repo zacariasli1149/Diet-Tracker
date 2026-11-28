@@ -2,7 +2,7 @@
 // 資料存在 Durable Object 內建的 SQLite，不需要另外建立資料庫。
 import { DurableObject } from 'cloudflare:workers';
 
-const SYNC_COLLS = ['foods', 'logs', 'meta'];
+const SYNC_COLLS = ['foods', 'logs', 'meta', 'exercises'];
 const PAGE = 500;
 const KEEP_SNAPSHOTS = 30;
 const MAX_SNAPSHOT = 1_800_000;
@@ -75,7 +75,7 @@ export class SyncStore extends DurableObject {
     const data = {};
     for (const c of SYNC_COLLS) data[c] = this.liveDocs(c);
     data.logs = data.logs.map(({ thumb, ...rest }) => rest);
-    if (!data.foods.length && !data.logs.length && !data.meta.length) return null;
+    if (!data.foods.length && !data.logs.length && !data.meta.length && !data.exercises.length) return null;
     let logsSince = null;
     let json = JSON.stringify(data);
     for (const days of [365, 180, 90, 30]) {
@@ -88,6 +88,7 @@ export class SyncStore extends DurableObject {
     const counts = {
       foods: data.foods.filter((d) => !d.deletedAt).length,
       logs: data.logs.filter((d) => !d.deletedAt).length,
+      exercises: data.exercises.filter((d) => !d.deletedAt).length,
     };
     this.sql.exec(
       'INSERT INTO snapshots (created_at, reason, counts, logs_since, data) VALUES (?, ?, ?, ?, ?)',

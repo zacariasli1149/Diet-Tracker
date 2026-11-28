@@ -4,8 +4,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import * as idb from './idb';
 import { newId } from './util';
 
-export const COLLS = ['foods', 'logs', 'meta', 'backups'];
-const SYNCED = new Set(['foods', 'logs', 'meta']); // backups 只用在「沒開同步」時，同步時改用伺服器備份
+export const COLLS = ['foods', 'logs', 'meta', 'exercises', 'backups'];
+const SYNCED = new Set(['foods', 'logs', 'meta', 'exercises']); // backups 只用在「沒開同步」時，同步時改用伺服器備份
 
 const LS = { token: 'dt:syncToken', seq: 'dt:syncSeq', last: 'dt:lastSync', dirty: 'dt:dirty' };
 const ls = {

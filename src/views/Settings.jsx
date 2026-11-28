@@ -113,7 +113,8 @@ function Trash() {
   const toast = useToast();
   const foods = useDocs('foods', { deleted: true });
   const logs = useDocs('logs', { deleted: true });
-  const items = [...foods.map((d) => ({ ...d, coll: 'foods' })), ...logs.map((d) => ({ ...d, coll: 'logs' }))].sort((a, b) => b.deletedAt - a.deletedAt);
+  const exercises = useDocs('exercises', { deleted: true });
+  const items = [...foods.map((d) => ({ ...d, coll: 'foods' })), ...logs.map((d) => ({ ...d, coll: 'logs' })), ...exercises.map((d) => ({ ...d, coll: 'exercises' }))].sort((a, b) => b.deletedAt - a.deletedAt);
   const [all, setAll] = useState(false);
   return (
     <section className="card">
@@ -125,7 +126,7 @@ function Trash() {
             <div>
               <b>{d.name}</b>
               <small>
-                {d.coll === 'foods' ? '食物清單' : `記錄 · ${prettyDate(d.date)}`} · 刪除於 {fmtTime(d.deletedAt)}
+                {d.coll === 'foods' ? '食物清單' : d.coll === 'exercises' ? '動作清單' : `記錄 · ${prettyDate(d.date)}`} · 刪除於 {fmtTime(d.deletedAt)}
               </small>
             </div>
             <button
@@ -246,6 +247,7 @@ function Backups() {
               <b>{fmtTime(b.createdAt)}</b>
               <small>
                 {b.reason} · 食物 {b.counts?.foods ?? '?'} · 記錄 {b.counts?.logs ?? '?'}
+                {b.counts?.exercises != null && ` · 動作 ${b.counts.exercises}`}
                 {b.logsSince && `（記錄自 ${b.logsSince}）`}
               </small>
             </div>

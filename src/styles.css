@@ -263,3 +263,17 @@ button.badge { cursor: pointer; }
   display: flex; gap: 8px; justify-content: flex-end; padding: 10px 0 12px; margin-top: 8px; border-top: 1px solid var(--line);
 }
 .panel-foot .btn.primary { flex: 1; padding: 12px; }
+
+/* 動作清單 / 地點 */
+.grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.loc-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.loc-chip { border: 1px solid var(--line); background: var(--card); border-radius: 99px; padding: 6px 14px; cursor: pointer; }
+.loc-chip.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .loc-chip.on { color: #04201c; } }
+.icon-btn.small { font-size: 16px; padding: 4px 6px; }
+.loc-row { margin-bottom: 8px; }
+.part-tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); margin-right: 6px; vertical-align: 2px; }
+.ex-weight { font-weight: 700; white-space: nowrap; }
+.ex-weight.none { font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.seg-count { margin-left: 3px; font-size: 11px; }
+.link.inline { padding: 0; font-size: inherit; display: inline; }
