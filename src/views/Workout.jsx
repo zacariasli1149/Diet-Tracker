@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { put, useMeta, getDoc, useStoreVersion } from '../lib/store';
 import { newId, fmtTime } from '../lib/util';
 import { Modal, NumField, TextField, useToast } from '../components/ui';
+import { IconCheck, IconChevron } from '../components/icons';
 import { exSummary, partLabel, resolveEx, useLocations, weightAt } from '../lib/workout';
 import Exercises, { ExerciseBrowser, ExerciseLibEditor, LocationBar } from './Exercises';
 import ImportLegacy, { legacyItems } from './ImportLegacy';
@@ -166,7 +167,7 @@ export default function Workout() {
         cycle: (plan.cycle || 1) + 1,
         history: [...(plan.history || []), { cycle: plan.cycle || 1, completedAt: Date.now() }].slice(-100),
       });
-      toast(`🎉 第 ${plan.cycle || 1} 輪完成！重新從第 1 天開始`);
+      toast(`第 ${plan.cycle || 1} 輪完成！重新從第 1 天開始`);
       setOpen(null);
     } else {
       put('meta', { ...plan, days });
@@ -199,10 +200,10 @@ export default function Workout() {
     <>
       <div className="seg">
         <button className={view === 'plan' ? 'on' : ''} onClick={() => chooseView('plan')}>
-          🏋️ 訓練菜單
+          訓練菜單
         </button>
         <button className={view === 'lib' ? 'on' : ''} onClick={() => chooseView('lib')}>
-          📒 動作重量
+          動作重量
         </button>
       </div>
       <LocationBar />
@@ -245,7 +246,7 @@ export default function Workout() {
 
       <div className="row-end">
         <button className={'btn' + (editMode ? ' primary' : '')} onClick={() => setEditMode(!editMode)}>
-          {editMode ? '完成編輯' : '✏️ 編輯菜單'}
+          {editMode ? '完成編輯' : '編輯菜單'}
         </button>
       </div>
 
@@ -255,7 +256,7 @@ export default function Workout() {
           <section key={i} className={'card day' + (d.done ? ' done' : '') + (i === nextIdx ? ' next' : '')}>
             <div className="day-head">
               <button className={'big-check' + (d.done ? ' on' : '')} onClick={() => setDay(i, { done: !d.done })} aria-label="完成">
-                {d.done ? '✓' : ''}
+                {d.done && <IconCheck size={20} strokeWidth={3} />}
               </button>
               {editMode ? (
                 <TitleInput value={d.title} onSave={(title) => setDay(i, { title })} />
@@ -275,8 +276,12 @@ export default function Workout() {
                     {editMode ? (
                       <>
                         <div className="ex-move">
-                          <button onClick={() => moveEx(i, idx, -1)}>▲</button>
-                          <button onClick={() => moveEx(i, idx, 1)}>▼</button>
+                          <button onClick={() => moveEx(i, idx, -1)} aria-label="上移">
+                            <IconChevron dir="up" size={16} />
+                          </button>
+                          <button onClick={() => moveEx(i, idx, 1)} aria-label="下移">
+                            <IconChevron dir="down" size={16} />
+                          </button>
                         </div>
                         <button className="ex-body" onClick={() => setEdit({ day: i, ex: e0 })}>
                           <b>{e.name}</b>

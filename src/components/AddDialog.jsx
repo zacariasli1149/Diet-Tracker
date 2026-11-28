@@ -3,8 +3,8 @@ import { Modal } from './ui';
 import { PickFoodDialog, ManualDialog } from './LogDialogs';
 
 const TABS = [
-  { id: 'pick', label: '📋 食物清單' },
-  { id: 'manual', label: '✏️ 手動輸入' },
+  { id: 'pick', label: '食物清單' },
+  { id: 'manual', label: '手動輸入' },
 ];
 const KEY = 'dt:addTab';
 

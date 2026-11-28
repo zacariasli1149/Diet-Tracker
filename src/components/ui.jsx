@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { kcalOf, r0, r1 } from '../lib/util';
+import { IconClose } from './icons';
 
 // 手機（觸控）上不要自動彈出鍵盤，避免視窗被鍵盤推出畫面
 export const canAutoFocus = typeof window !== 'undefined' && !window.matchMedia?.('(pointer: coarse)').matches;
@@ -45,9 +46,9 @@ export function Modal({ title, onClose, children, footer }) {
     >
       <div className="modal" role="dialog" aria-label={title}>
         <div className="modal-head">
-          <h2>{title}</h2>
+          <h2 className="display-zh">{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="關閉">
-            ✕
+            <IconClose />
           </button>
         </div>
         <div className="modal-body">{children}</div>

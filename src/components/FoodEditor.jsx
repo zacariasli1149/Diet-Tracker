@@ -83,7 +83,7 @@ export default function FoodEditor({ food, initial, onClose, onSaved }) {
         <textarea rows={3} value={f.note} onChange={(e) => set('note')(e.target.value)} placeholder="哪裡買的、怎麼煮、口味心得…" />
       </label>
       <label className="check">
-        <input type="checkbox" checked={!!f.fav} onChange={(e) => set('fav')(e.target.checked)} /> ⭐ 常用（排在最前面）
+        <input type="checkbox" checked={!!f.fav} onChange={(e) => set('fav')(e.target.checked)} /> 設為常用（排在最前面）
       </label>
     </Modal>
   );

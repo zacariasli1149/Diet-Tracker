@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { put, softDelete, restoreDoc, useDocs } from '../lib/store';
 import { newId } from '../lib/util';
 import { PARTS, partLabel, weightAt, saveLocations, useLocations } from '../lib/workout';
+import { IconPin, IconSettings, IconChevron } from '../components/icons';
 import { Modal, NumField, TextField, useToast, canAutoFocus } from '../components/ui';
 
 const toNum = (v) => {
@@ -121,14 +122,14 @@ export function LocationBar() {
   const [manage, setManage] = useState(false);
   return (
     <div className="loc-bar">
-      <span>📍</span>
+      <IconPin size={18} />
       {list.map((l) => (
         <button key={l.id} className={'loc-chip' + (l.id === current ? ' on' : '')} onClick={() => saveLocations({ current: l.id })}>
           {l.name}
         </button>
       ))}
       <button className="icon-btn small" onClick={() => setManage(true)} aria-label="管理地點">
-        ⚙️
+        <IconSettings size={18} />
       </button>
       {manage && <LocationManager onClose={() => setManage(false)} />}
     </div>
@@ -198,7 +199,11 @@ export function ExerciseBrowser({ onPick, pickMode, newInitial }) {
                 {i.note && <small className="one-line">{i.note}</small>}
               </div>
               <span className={'ex-weight' + (w === null ? ' none' : '')}>{w === null ? `${currentName} 未設定` : `${w} kg`}</span>
-              {pickMode && <span className="chev">›</span>}
+              {pickMode && (
+                <span className="chev">
+                  <IconChevron size={18} />
+                </span>
+              )}
             </li>
           );
         })}

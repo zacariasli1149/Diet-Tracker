@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useDocs, put } from '../lib/store';
 import { basisLabel } from '../lib/util';
 import { MacroChips } from '../components/ui';
+import { IconStar } from '../components/icons';
 import FoodEditor from '../components/FoodEditor';
 
 export default function Foods() {
@@ -33,21 +34,21 @@ export default function Foods() {
         {list.map((f) => (
           <li key={f.id} className="tap" onClick={() => setEditing(f)}>
             <button
-              className="star"
+              className={'star' + (f.fav ? ' on' : '')}
               onClick={(e) => {
                 e.stopPropagation();
                 put('foods', { ...f, fav: !f.fav });
               }}
               aria-label="常用"
             >
-              {f.fav ? '⭐' : '☆'}
+              <IconStar filled={f.fav} size={20} />
             </button>
             <div>
               <b>{f.name}</b>
               <small>
                 {basisLabel(f)} · <MacroChips m={f} compact />
               </small>
-              {f.note && <p className="note one-line">📝 {f.note}</p>}
+              {f.note && <p className="note one-line">{f.note}</p>}
             </div>
           </li>
         ))}

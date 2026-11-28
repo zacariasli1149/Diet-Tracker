@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { put, useDocs, softDelete, restoreDoc, getDoc } from '../lib/store';
 import { MEALS, macrosForFood, num, unitLabel, basisLabel, kcalOf, r0 } from '../lib/util';
+import { IconStar, IconChevron } from './icons';
 import { Modal, Shell, MacroChips, NumField, TextField, useToast, canAutoFocus } from './ui';
 import FoodEditor from './FoodEditor';
 
@@ -44,7 +45,7 @@ function AmountStep({ food, date, meal: meal0, amount0, onBack, onDone }) {
         <small>
           {basisLabel(food)}：<MacroChips m={food} compact />
         </small>
-        {food.note && <p className="note">📝 {food.note}</p>}
+        {food.note && <p className="note">{food.note}</p>}
       </div>
       <NumField label={`吃了多少（${unitLabel(food)}）`} value={amount} onChange={setAmount} suffix={unitLabel(food)} autoFocus />
       <MealSelect value={meal} onChange={setMeal} />
@@ -107,14 +108,16 @@ export function PickFoodDialog({ date, meal, onClose, presetFood, presetAmount, 
                 <li key={f.id} onClick={() => setPicked(f)} className="tap">
                   <div>
                     <b>
-                      {f.fav && '⭐ '}
+                      {f.fav && <IconStar filled size={14} className="fav-icon" />}
                       {f.name}
                     </b>
                     <small>
                       {basisLabel(f)} · {r0(kcalOf(f))} kcal
                     </small>
                   </div>
-                  <span className="chev">›</span>
+                  <span className="chev">
+                    <IconChevron size={18} />
+                  </span>
                 </li>
               ))}
             </ul>

@@ -13,7 +13,7 @@ function Targets({ s }) {
   const pct = (g, f) => (k ? r0(((g * f) / k) * 100) : 0);
   return (
     <section className="card">
-      <h3>🎯 每日目標</h3>
+      <h3>每日目標</h3>
       <div className="grid3">
         <NumField label="碳水" value={t.c} onChange={(v) => setT({ ...t, c: v })} suffix="g" />
         <NumField label="脂肪" value={t.f} onChange={(v) => setT({ ...t, f: v })} suffix="g" />
@@ -69,7 +69,7 @@ function Sync() {
     <section className="card">
       <h3>
         <span>
-          ☁️ 雲端同步 <small className="muted-tag">{s.enabled ? '已開啟' : '未開啟'}</small>
+          雲端同步 <small className="muted-tag">{s.enabled ? '已開啟' : '未開啟'}</small>
         </span>
       </h3>
       {s.enabled ? (
@@ -118,7 +118,10 @@ function Trash() {
   const [all, setAll] = useState(false);
   return (
     <section className="card">
-      <h3>🗑️ 垃圾桶 {items.length > 0 && <small>{items.length}</small>}</h3>
+      <h3>
+        <span>垃圾桶</span>
+        {items.length > 0 && <small>{items.length}</small>}
+      </h3>
       {!items.length && <p className="hint">沒有已刪除的項目。</p>}
       <ul className="list">
         {(all ? items : items.slice(0, 8)).map((d) => (
@@ -204,7 +207,7 @@ function Backups() {
 
   return (
     <section className="card">
-      <h3>🛟 備份與還原</h3>
+      <h3>備份與還原</h3>
       <p className="hint">
         {server ? '備份存在 Cloudflare 伺服器，所有裝置共用。' : '備份存在這台裝置。'}
         每天自動備份一次（保留最近 30 份）。還原前會先自動備份目前的狀態，所以還原錯了也能再還原回來。

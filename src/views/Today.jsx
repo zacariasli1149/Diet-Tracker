@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useDocs, useMeta, getDoc } from '../lib/store';
 import { DEFAULT_TARGETS, MEALS, addDays, defaultMeal, kcalOf, prettyDate, r0, r1, todayStr } from '../lib/util';
 import { MacroChips } from '../components/ui';
+import { IconChevron, IconStar, IconPlus } from '../components/icons';
 import { PickFoodDialog, EditLogDialog } from '../components/LogDialogs';
 import AddDialog from '../components/AddDialog';
 
@@ -91,29 +92,30 @@ export default function Today() {
     <div className="page">
       <div className="date-nav">
         <button className="icon-btn" onClick={() => setDate(addDays(date, -1))} aria-label="前一天">
-          ‹
+          <IconChevron dir="left" />
         </button>
         <button className="date-label" onClick={() => setDate(todayStr())}>
           {prettyDate(date)}
         </button>
         <button className="icon-btn" onClick={() => setDate(addDays(date, 1))} aria-label="後一天">
-          ›
+          <IconChevron />
         </button>
       </div>
 
       <Summary eaten={eaten} targets={targets} />
 
       <button className="btn primary add-main" onClick={() => setDialog({ type: 'add' })}>
-        ＋ 新增食物
+        <IconPlus size={20} strokeWidth={3} />
+        新增食物
       </button>
 
       {recent.length > 0 && (
         <section className="card">
-          <h3>⚡ 快速加入（最近 7 天 / 常用）</h3>
+          <h3>快速加入<small>最近 7 天 · 常用</small></h3>
           <div className="quick">
             {recent.map(({ food, last }) => (
               <button key={food.id} className="quick-chip" onClick={() => setDialog({ type: 'pick', food, amount: last?.amount })}>
-                {food.fav && '⭐'}
+                {food.fav && <IconStar filled size={13} />}
                 {food.name}
                 {last && (
                   <small>
